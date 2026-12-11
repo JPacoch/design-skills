@@ -1,0 +1,35 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Validate skills and run tests
+        run: |
+          node scripts/validate-skills.mjs
+          node --test tests/*.test.mjs
+
+      - name: Smoke-test bundled helper scripts
+        run: |
+          node skills/color-design/scripts/audit-color.mjs --contrast '#0071E3' '#FFFFFF'
+          node skills/color-design/scripts/audit-color.mjs --scale '#0071E3'
+          node skills/typography-principles/scripts/audit-typography.mjs --scale 16 1.25
+
+      - name: Verify npx skills discovery
+        env:
+          DISABLE_TELEMETRY: "1"
+        run: npx -y skills add . --list
